@@ -1,0 +1,2 @@
+rootProject.name = 'wscout-gps-bridge'
+include ':app'

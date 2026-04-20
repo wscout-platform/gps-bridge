@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Location: fine GPS + coarse network + background access.
+         priv-app placement (/system/priv-app/) auto-grants these
+         without a user prompt — same trick as ble_bridge uses for
+         ACCESS_FINE_LOCATION + BLUETOOTH_CONNECT. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <!-- Cell-tower info (MCC/MNC/CI/TAC + RSRP) via TelephonyManager.
+         Without READ_PHONE_STATE Android redacts CellIdentity fields. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
+    <!-- WiFi scan list — we rely on Kismet for active BSSIDs during
+         a scan, but when scan isn't running, our own scan list is the
+         fallback source for GeoMac resolution. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- Foreground service. FOREGROUND_SERVICE_LOCATION is required
+         on API 34+ for any service that holds a LocationListener
+         registration in background. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- GPS hardware required; the whole point of this app is to
+         use it. Cell-based fallback still works without (IWLAN SIM,
+         tablet) — `required="false"` would widen compatibility but
+         we ship this for Mi 11T Pro where GPS is a given. -->
+    <uses-feature android:name="android.hardware.location.gps" android:required="true" />
+
+    <application
+        android:label="wScout GPS Bridge"
+        android:supportsRtl="true">
+
+        <service
+            android:name=".BridgeService"
+            android:foregroundServiceType="location"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.wscout.gpsbridge.START" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>
